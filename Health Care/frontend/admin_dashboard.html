@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Health Care Pharmacy</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .container {
+            padding: 100px 5% 50px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 2rem;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .stat-card h2 {
+            font-size: 2.5rem;
+            margin-top: 0.5rem;
+            color: var(--primary-color);
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .admin-table th,
+        .admin-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .form-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .modal {
+            width: 90%;
+            max-width: 700px;
+            padding: 3rem;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            border-color: var(--primary-color);
+            background: rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="glass">
+        <div class="logo">Pharmacist Panel</div>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="medicines.html">View Store</a></li>
+            <li><a href="../backend/logout.php">Logout</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1>Dashboard Overview</h1>
+
+        <div class="stats-row" style="margin-top: 2rem;">
+            <div class="stat-card glass animate">
+                <p>Total Medicines</p>
+                <h2 id="totalMedsCount">0</h2>
+            </div>
+            <div class="stat-card glass animate" style="animation-delay: 0.1s">
+                <p>Low Stock Items</p>
+                <h2 id="lowStockCount" style="color: #ef4444;">0</h2>
+            </div>
+            <div class="stat-card glass animate" style="animation-delay: 0.2s">
+                <p>Recent Orders</p>
+                <h2 id="recentOrdersCount">0</h2>
+            </div>
+        </div>
+
+        <div class="glass animate" style="padding: 2rem; animation-delay: 0.3s">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2>Medicine Inventory</h2>
+                <button class="btn btn-primary" onclick="showModal()">+ Add New Medicine</button>
+            </div>
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Price</th>
+                        <th>Stock</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="inventoryList">
+                    <!-- Inventory -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div class="form-overlay" id="modalOverlay">
+        <div class="modal glass animate">
+            <h2 id="modalTitle" style="font-size: 2rem; margin-bottom: 2rem;">Add Medicine</h2>
+            <form id="medicineForm" enctype="multipart/form-data">
+                <input type="hidden" name="medicine_id" id="medId">
+                <div class="form-group">
+                    <label>Medicine Name</label>
+                    <input type="text" name="name" id="medName" required placeholder="e.g. Paracetamol 500mg">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 1.5rem;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Price ($)</label>
+                        <input type="number" step="0.01" name="price" id="medPrice" required placeholder="0.00">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Stock Qty</label>
+                        <input type="number" name="quantity" id="medQty" required placeholder="0">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Product Image (Photo from PC)</label>
+                    <input type="file" name="image" id="medImage" accept="image/*">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea name="description" id="medDesc" rows="4"
+                        placeholder="Brief details about the medicine..."></textarea>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 2rem;">
+                    <button type="submit" class="btn btn-primary" style="font-size: 1.1rem; padding: 1rem;">Save
+                        Medicine</button>
+                    <button type="button" class="btn" onclick="hideModal()"
+                        style="border: 1px solid var(--glass-border); font-size: 1.1rem; padding: 1rem;">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
+    <script>
+        async function loadInventory() {
+            // Fetch stats
+            try {
+                const statsResponse = await fetch('../backend/get_stats.php');
+                const stats = await statsResponse.json();
+                if (stats.status === 'success') {
+                    document.getElementById('totalMedsCount').innerText = stats.totalMeds;
+                    document.getElementById('lowStockCount').innerText = stats.lowStock;
+                    document.getElementById('recentOrdersCount').innerText = stats.recentOrders;
+                }
+            } catch (error) { console.error('Stats error:', error); }
+
+            // Fetch medicine list
+            const response = await fetch('../backend/fetch_medicine.php');
+            const result = await response.json();
+            if (result.status === 'success') {
+                const medicines = result.data;
+                const tbody = document.getElementById('inventoryList');
+                tbody.innerHTML = medicines.map(m => `
+                    <tr>
+                        <td>#${m.medicine_id}</td>
+                        <td style="font-weight: 600;">${m.name}</td>
+                        <td>$${m.price}</td>
+                        <td>
+                            <span style="color: ${m.quantity < 10 ? '#ef4444' : 'inherit'}">
+                                ${m.quantity}
+                            </span>
+                        </td>
+                        <td>
+                            <button class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border: 1px solid var(--glass-border); margin-right: 0.5rem;" onclick='editMedicine(${JSON.stringify(m)})'>Edit</button>
+                            <button class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: rgba(239, 68, 68, 0.1); color: #ef4444;" onclick="deleteMedicine(${m.medicine_id})">Delete</button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function showModal() {
+            document.getElementById('modalTitle').innerText = 'Add Medicine';
+            document.getElementById('medicineForm').reset();
+            document.getElementById('medId').value = '';
+            document.getElementById('medImage').value = ''; // Clear file input
+            document.getElementById('modalOverlay').style.display = 'flex';
+        }
+
+        function hideModal() {
+            document.getElementById('modalOverlay').style.display = 'none';
+        }
+
+        function editMedicine(med) {
+            document.getElementById('modalTitle').innerText = 'Edit Medicine';
+            document.getElementById('medId').value = med.medicine_id;
+            document.getElementById('medName').value = med.name;
+            document.getElementById('medPrice').value = med.price;
+            document.getElementById('medQty').value = med.quantity;
+            document.getElementById('medImage').value = ''; // Cannot set file input value
+            document.getElementById('medDesc').value = med.description;
+            document.getElementById('modalOverlay').style.display = 'flex';
+        }
+
+        async function deleteMedicine(id) {
+            if (!confirm('Are you sure you want to delete this medicine?')) return;
+            const response = await fetch('../backend/delete_medicine.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `medicine_id=${id}`
+            });
+            loadInventory();
+        }
+
+        document.getElementById('medicineForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const isEdit = document.getElementById('medId').value !== '';
+            const url = isEdit ? '../backend/edit_medicine.php' : '../backend/add_medicine.php';
+
+            const response = await fetch(url, {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            if (result.status === 'success') {
+                hideModal();
+                loadInventory();
+            } else {
+                alert(result.message);
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', loadInventory);
+    </script>
+</body>
+
+</html>

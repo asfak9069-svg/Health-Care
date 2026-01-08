@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice - Health Care Pharmacy</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .container {
+            padding: 100px 5% 50px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .invoice-card {
+            padding: 3rem;
+        }
+
+        .invoice-header {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .invoice-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .bill-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 2rem;
+        }
+
+        .bill-table th,
+        .bill-table td {
+            text-align: left;
+            padding: 1rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .total-section {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.5rem;
+        }
+
+        .print-btn {
+            margin-top: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        @media print {
+
+            nav,
+            .print-btn {
+                display: none !important;
+            }
+
+            body {
+                background: white;
+                color: black;
+            }
+
+            .glass {
+                background: white;
+                border: 1px solid #ddd;
+                border-radius: 0;
+                box-shadow: none;
+            }
+
+            .container {
+                padding: 0;
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="glass">
+        <div class="logo">Health Care +</div>
+    </nav>
+
+    <div class="container">
+        <div class="invoice-card glass animate" id="invoiceArea">
+            <div class="invoice-header">
+                <div>
+                    <h1 style="color: var(--primary-color)">Health Care +</h1>
+                    <p style="color: var(--text-muted)">Your Trusted Pharmacy Partner</p>
+                </div>
+                <div style="text-align: right">
+                    <h2>INVOICE</h2>
+                    <p id="orderIdDisplay">#ORD-0000</p>
+                </div>
+            </div>
+
+            <div class="invoice-details">
+                <div>
+                    <h4 style="color: var(--text-muted); margin-bottom: 0.5rem;">Billed To:</h4>
+                    <p id="customerName" style="font-weight: 600; font-size: 1.1rem;"></p>
+                    <p id="customerEmail" style="color: var(--text-muted);"></p>
+                </div>
+                <div style="text-align: right">
+                    <h4 style="color: var(--text-muted); margin-bottom: 0.5rem;">Date:</h4>
+                    <p id="orderDate" style="font-weight: 600;"></p>
+                </div>
+            </div>
+
+            <table class="bill-table">
+                <thead>
+                    <tr>
+                        <th>Item Description</th>
+                        <th>Price</th>
+                        <th>Quantity</th>
+                        <th style="text-align: right">Total</th>
+                    </tr>
+                </thead>
+                <tbody id="billItems">
+                    <!-- Items -->
+                </tbody>
+            </table>
+
+            <div class="total-section">
+                <div style="font-size: 1.1rem; color: var(--text-muted);">Grand Total</div>
+                <div id="grandTotal" style="font-size: 2.5rem; font-weight: 900; color: var(--accent-color);"></div>
+            </div>
+        </div>
+
+        <div class="print-btn">
+            <button class="btn btn-primary" onclick="window.print()">Print Invoice</button>
+            <a href="index.html" class="btn" style="border: 1px solid var(--glass-border); margin-left: 1rem;">Back to
+                Home</a>
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderId = urlParams.get('order_id');
+
+        async function fetchBill() {
+            if (!orderId) return;
+            try {
+                const response = await fetch(`../backend/generate_bill.php?order_id=${orderId}`);
+                const result = await response.json();
+                if (result.status === 'success') {
+                    renderBill(result.order, result.items);
+                } else {
+                    alert(result.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        function renderBill(order, items) {
+            document.getElementById('orderIdDisplay').innerText = `#ORD-${order.order_id.toString().padStart(4, '0')}`;
+            document.getElementById('customerName').innerText = order.customer_name;
+            document.getElementById('customerEmail').innerText = order.email;
+            document.getElementById('orderDate').innerText = new Date(order.order_date).toLocaleDateString('en-US', {
+                year: 'numeric', month: 'long', day: 'numeric'
+            });
+            document.getElementById('grandTotal').innerText = `$${order.total_amount}`;
+
+            const tbody = document.getElementById('billItems');
+            tbody.innerHTML = items.map(item => `
+                <tr>
+                    <td>${item.medicine_name}</td>
+                    <td>$${item.price}</td>
+                    <td>${item.quantity}</td>
+                    <td style="text-align: right">$${(item.price * item.quantity).toFixed(2)}</td>
+                </tr>
+            `).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', fetchBill);
+    </script>
+</body>
+
+</html>
